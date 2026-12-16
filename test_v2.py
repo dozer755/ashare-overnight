@@ -4,6 +4,7 @@ from datetime import date, timedelta
 from unittest import TestCase
 from unittest.mock import patch
 
+from audit_v2 import correct_auction, sensitivity
 from backtest import Session
 from collect_v2 import external
 from data_v2 import Panel, add_stock
@@ -114,3 +115,22 @@ class Selection(TestCase):
             self.assertFalse(passes_periods([good]*6, good, dict(good, **{key: value})))
         self.assertFalse(passes_periods([good]*5+[dict(good, n=9)], good, good))
         self.assertEqual(summarize([], 10)['daily'], 0)
+
+
+class Sensitivity(TestCase):
+    def test_price_change_retains_the_same_fill(self):
+        row = dict(day=D, exit_day=E, buy=10, sell=10.05, reason='target',
+                   status='sold', shares=1000)
+        self.assertIs(correct_auction(row, 10.05), row)
+        high = correct_auction(row, 10.25)
+        self.assertEqual(high['sell'], 10.25)
+        self.assertEqual(high['reason'], 'auction')
+        self.assertAlmostEqual(high['net'] - high['stress'], 20)
+        self.assertEqual(row['sell'], 10.05)
+        blocked = dict(row, status='blocked')
+        self.assertIs(correct_auction(blocked, 10.25), blocked)
+
+    def test_concentration_keeps_losses(self):
+        rows = [dict(status='sold', net=x) for x in (-5, 1, 4, 6, 8)]
+        rows += [dict(status='unfilled', net=0)]
+        self.assertEqual(sensitivity(rows), dict(top3=18, ex_top3=-4, median=4))
