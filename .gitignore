@@ -1,0 +1,20 @@
+# Local-only data, reports and delivery state
+/data/
+/results/
+/runtime/
+/.env*
+.venv/
+*.log
+*.dpapi
+*.key
+*.pem
+*.exe
+*.zip
+*.part
+*.tmp
+*.py[cod]
+__pycache__/
+.pytest_cache/
+.vscode/
+.idea/
+.DS_Store
