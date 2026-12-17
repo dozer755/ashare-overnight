@@ -46,14 +46,19 @@ def main():
 
     args = argparse.ArgumentParser()
     args.add_argument('group', choices=('new', 'early'))
-    group = args.parse_args().group
+    args.add_argument('--reverse', action='store_true')
+    options = args.parse_args()
+    group = options.group
     start, end = SPANS[group]
     (CACHE/'v4'/group).mkdir(parents=True, exist_ok=True)
     socket.setdefaulttimeout(32)
 
     connected = False
     failed = []
-    for code in stocks(group):
+    codes = stocks(group)
+    if options.reverse:
+        codes.reverse()
+    for code in codes:
         for frequency, fields in (('d', DAY), ('30', HALF)):
             filename = path(group, code, frequency)
 
