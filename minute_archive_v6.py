@@ -62,7 +62,7 @@ WITH source AS (
     FROM read_parquet(?) p
     JOIN _v6_sessions d ON d.code = lower(p.symbol) AND d.date = p.trade_date
     WHERE p.bar_type = 'ohlc' AND p.source = 'archive'
-      AND p.trade_time_timezone = 'Asia/Shanghai' AND regexp_full_match(p.minute, '[0-9]{4}')
+      AND p.trade_time_timezone = 'Asia/Shanghai' AND regexp_full_match(p.minute, '[0-9][0-9][0-9][0-9]')
       AND try_cast(substr(p.minute, 3, 2) AS INTEGER) BETWEEN 0 AND 59
 ), normalized AS (
     SELECT *, CASE WHEN minute_of_day = 570 THEN 575 ELSE (minute_of_day + 4) // 5 * 5 END AS slot,

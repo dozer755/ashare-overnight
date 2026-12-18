@@ -2,12 +2,16 @@ from collections import Counter, defaultdict
 from contextlib import ExitStack
 from dataclasses import replace
 from datetime import date, timedelta
-from unittest import TestCase
+from importlib.util import find_spec
+from pathlib import Path
+from tempfile import TemporaryDirectory
+from unittest import TestCase, skipUnless
 from unittest.mock import patch
 
 from audit_v6 import cash, check_trade, recompute
 from ceiling_v6 import classify
 from data_v6 import FIVE_SLOTS, accumulate, by_date, fen, next_session, prefix, replay, schedule
+from minute_archive_v6 import SUPPLEMENT
 from strategy import SLOTS, pnl
 from strategy_v6 import (ARMS, Bar, NextDay, Prior, Snapshot, band, candidate, choose,
                          execute, fill, sale)
@@ -196,6 +200,25 @@ class Execution(TestCase):
 
 
 class IndependentAudit(TestCase):
+    @skipUnless(find_spec('duckdb'), 'optional archive converter dependency')
+    def test_minute_fallback_preserves_valid_ohlc_and_converts_lots(self):
+        import duckdb
+
+        with TemporaryDirectory() as folder, duckdb.connect() as db:
+            path = Path(folder)/'alternate.parquet'
+            db.execute("""CREATE TABLE _v6_sessions AS
+                          SELECT 'sh.600000' AS code, DATE '2021-01-04' AS date""")
+            db.execute("""CREATE TABLE example AS
+                          SELECT DATE '2021-01-04' AS trade_date, 'SH.600000' AS symbol,
+                          minute, 10.00 AS open, 10.10 AS high, 9.90 AS low, 10.01 AS close,
+                          10 AS volume_source, 10000 AS amount_source, 'ohlc' AS bar_type,
+                          'archive' AS source, 'Asia/Shanghai' AS trade_time_timezone
+                          FROM (VALUES ('1441'), ('1445'), ('145')) AS values_list(minute)""")
+            db.table('example').write_parquet(str(path))
+            db.execute(SUPPLEMENT, [str(path)])
+            result = db.execute('SELECT "time",volume,amount FROM _v6_alternate').fetchall()
+            self.assertEqual([(str(t), v, a) for t, v, a in result], [('14:45:00', 2000, 20000)])
+
     def test_decimal_fee_reconstruction_and_wrong_fill(self):
         for d, e in [('2021-01-04', '2021-01-05'), ('2022-04-28', '2022-04-29'),
                      ('2023-08-25', '2023-08-28'), (DAY, EXIT)]:
