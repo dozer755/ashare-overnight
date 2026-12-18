@@ -3,6 +3,7 @@ from collections import Counter, defaultdict
 import csv
 from decimal import Decimal as D
 import json
+from math import isclose
 
 from backtest import sha
 from collect import CACHE, read
@@ -13,6 +14,22 @@ from study_v6 import ARMS, DEST, RUNS, checked_plan, compare, digest, gates, loa
 def require(condition, message):
     if not condition:
         raise ValueError(message)
+
+
+def same_orders(audit, frozen):
+    if len(audit) != len(frozen):
+        return False
+    for rebuilt, expected in zip(audit, frozen, strict=True):
+        if rebuilt.keys() != expected.keys():
+            return False
+        for key, value in rebuilt.items():
+            if key == 'turnover_ratio':
+                # Python 3.12 sum and iterative addition differ by round-off.
+                if not isclose(value, expected[key], rel_tol=1e-12):
+                    return False
+            elif value != expected[key]:
+                return False
+    return True
 
 
 def ticks(value):
@@ -187,7 +204,7 @@ def main():
         plans = {s: checked_plan(g, s) for g, s in RUNS if g == group}
         expected = [r for p in plans.values() for r in p['orders']]
         eligible = {d for p in plans.values() for d in p['sales']}
-        require(recompute(group, eligible) == expected, 'independent signal check failed')
+        require(same_orders(recompute(group, eligible), expected), 'independent signal check failed')
         for stage, plan in plans.items():
             results = verify_run(group, stage, plan)
             name = group+'_'+stage

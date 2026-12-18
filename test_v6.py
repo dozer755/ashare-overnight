@@ -8,7 +8,7 @@ from tempfile import TemporaryDirectory
 from unittest import TestCase, skipUnless
 from unittest.mock import patch
 
-from audit_v6 import cash, check_trade, recompute
+from audit_v6 import cash, check_trade, recompute, same_orders
 from ceiling_v6 import classify
 from data_v6 import FIVE_SLOTS, accumulate, by_date, fen, next_session, prefix, replay, schedule
 from minute_archive_v6 import SUPPLEMENT
@@ -200,6 +200,12 @@ class Execution(TestCase):
 
 
 class IndependentAudit(TestCase):
+    def test_audit_tolerance_applies_only_to_float_roundoff(self):
+        order = dict(code=CODE, shares=9300, turnover_ratio=2.4952498034631834)
+        self.assertTrue(same_orders([dict(order, turnover_ratio=2.4952498034631843)], [order]))
+        self.assertFalse(same_orders([dict(order, turnover_ratio=2.4952)], [order]))
+        self.assertFalse(same_orders([dict(order, shares=9200)], [order]))
+
     @skipUnless(find_spec('duckdb'), 'optional archive converter dependency')
     def test_minute_fallback_preserves_valid_ohlc_and_converts_lots(self):
         import duckdb

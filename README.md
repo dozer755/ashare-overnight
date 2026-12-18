@@ -3,9 +3,13 @@
 [![离线测试](https://github.com/dozer755/ashare-overnight/actions/workflows/check.yml/badge.svg)](https://github.com/dozer755/ashare-overnight/actions/workflows/check.yml)
 [![License](https://img.shields.io/badge/license-MIT-green)](LICENSE)
 
-这个项目研究一个具体问题。下午 14:30 选出一只 A 股，在收盘集合竞价买入，下一交易日卖出，扣除成本后能否稳定盈利？
+这个项目研究一个具体问题。下午 14:30 选出一只 A 股，在接近收盘时买入，下一交易日卖出，扣除成本后能否稳定盈利？
 
 先筛掉扣费后或双倍滑点下亏损的策略。前三版的 52 组开发期候选中，两组扣费后盈利，双倍滑点下均转为亏损。通过盈利检查的候选为零。[策略验收与复核结果](PROFIT_CRITERIA.md)
+
+## 第六版研究进展
+
+使用 727 只历史主板成分股，检验 14:30 选放量强股、14:40 连续竞价限价买入、次日开盘卖出的规则。沪深 300 开发期成交 220 笔，扣费净亏 100,364.38 元，双倍滑点下净亏 116,010.38 元。买入提醒保持静默。 [第六版结果与复算步骤](RESULTS_V6.md)
 
 ## 第五版研究进展
 
