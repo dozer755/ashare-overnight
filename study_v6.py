@@ -167,10 +167,12 @@ def compare(parts, ledger, uncertain_dates=()):
         for arm, trades in arms.items():
             totals[arm]['folds'] = [dict(period=tag, **summary(
                 [r for r in trades if labels[r['day']] == tag], len(ds)-1)) for tag, ds in blocks]
+        uncertain_entries = {r['day'] for r in arms['primary'] if r['status'] == 'unknown'}
+        same_dates = [r for r in arms['auction'] if r['day'] not in uncertain_entries]
         totals['primary'].update(vs_cash=paired(groups, [], arms['primary']),
                                  vs_cash_stress=paired(groups, [], [
                                      dict(row, net=row['stress']) for row in arms['primary']]),
-                                 vs_auction=paired(groups, arms['auction'], arms['primary']),
+                                 vs_auction=paired(groups, same_dates, arms['primary']),
                                  fills=contrast(arms['primary'], arms['auction']),
                                  ceiling_sensitivity=ceiling_sensitivity(
                                      arms['primary'], set(labels) & set(uncertain_dates),
