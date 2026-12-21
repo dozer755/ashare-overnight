@@ -3,9 +3,13 @@
 [![离线测试](https://github.com/dozer755/ashare-overnight/actions/workflows/check.yml/badge.svg)](https://github.com/dozer755/ashare-overnight/actions/workflows/check.yml)
 [![License](https://img.shields.io/badge/license-MIT-green)](LICENSE)
 
-这个项目研究一个具体问题。下午 14:30 选出一只 A 股，在接近收盘时买入，下一交易日卖出，扣除成本后能否稳定盈利？
+这个项目研究一个具体问题。下午 14:30 选出一只 A 股，在接近收盘时买入，在下一交易日至第三个交易日之间卖出，扣除成本后能否稳定盈利？
 
 先筛掉扣费后或双倍滑点下亏损的策略。前三版的 52 组开发期候选中，两组扣费后盈利，双倍滑点下均转为亏损。通过盈利检查的候选为零。[策略验收与复核结果](PROFIT_CRITERIA.md)
+
+## 第九版研究进展
+
+依据历史披露日筛选财务健康的沪深股票，测试财报改善、缩量回踩及放量走强。买入后从次日起可按净盈利超过 2% 的价格止盈，第三个交易日尝试退出。三组候选均未通过盈利验收，提前控亏的两组对照也未通过。 [第九版结果](RESULTS_V9.md)
 
 ## 第八版研究进展
 

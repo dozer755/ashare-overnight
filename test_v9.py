@@ -9,6 +9,8 @@ import duckdb
 from execution_v9 import (Bar, SLOTS, Session, exit_attempt, invested, replay,
                           sell_target, summarize)
 from quality_v9 import FINANCE, TIMELINE
+from audit_v7 import parsed
+from audit_v9 import minimum, verify_orders
 from strategy import pnl
 from study_v9 import choose, gates
 from test_v7 import CODE, DATES, SIGNAL
@@ -35,6 +37,7 @@ class NetLimits(TestCase):
             for n,p in [(9900,10),(100,5.01),(1700,55.12),(100,821.19)]:
                 price = sell_target(n,p,d,t)
                 goal = invested(n,p,d)/50
+                self.assertEqual(minimum(n,D(str(p)),d,t),D(str(price)))
                 self.assertGreater(D(str(pnl(n,p,price,entry,exit_))),goal)
                 self.assertLessEqual(D(str(pnl(n,p,round(price-.01,2),entry,exit_))),goal)
         self.assertEqual(sell_target(9900,10,d,t),10.24)
@@ -66,6 +69,19 @@ class NetLimits(TestCase):
         strict = replay(DATES,{DATES[0]:SIGNAL},quotes,strict=True)
         self.assertEqual(strict[0][0]['offset'],2)
         self.assertEqual(summarize([strict])['target_days'],[0,1,0])
+
+    def test_reject_fabricated_price_delay_or_cost(self):
+        quotes = tape()
+        change(quotes,1,600,LIFT)
+        picks = {DATES[0]:SIGNAL}
+        original = replay(DATES,picks,quotes)[0][0]
+        row = parsed({k:str(v) for k,v in original.items()})
+        row.update(target=D(str(original['target'])),minute=600,offset=1,incomplete=False)
+        verify_orders([row],DATES,picks,quotes,False)
+        for field, wrong in [('net',row['net']+1),('minute',605),
+                             ('sell',row['sell']+D('.01')),('blocked',True)]:
+            with self.assertRaises(ValueError):
+                verify_orders([{**row,field:wrong}],DATES,picks,quotes,False)
 
     def test_third_day_expiry_and_reuse_cutoff(self):
         for t,next_buy in [(870,1),(875,2)]:
